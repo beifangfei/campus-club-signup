@@ -1,0 +1,6 @@
+target/
+config.properties
+.idea/
+*.iml
+/database/02-demo-data.local.sql
+*.jar
