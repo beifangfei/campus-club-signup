@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -100,13 +101,19 @@ public final class MainWindow extends JFrame {
         form.setOpaque(false);
         var title = Ui.heading("账号登录");
         title.setFont(title.getFont().deriveFont(32f));
+        var role = new JComboBox<>(new String[]{"学生", "负责人"});
+        var roleRender = new javax.swing.DefaultListCellRenderer();
+        roleRender.setHorizontalAlignment(JLabel.CENTER);
+        role.setRenderer(roleRender);
+        role.getAccessibleContext().setAccessibleName("登录身份");
         var account = new JTextField(22);
         var password = new JPasswordField(22);
         var login = Ui.button("登录", true);
         form.add(title, formCell(0, 11, 16));
-        addLoginField(form, "账号", account, 1);
-        addLoginField(form, "密码", password, 3);
-        form.add(login, formCell(5, 12, 0));
+        addLoginField(form, "身份", role, 1);
+        addLoginField(form, "账号", account, 3);
+        addLoginField(form, "密码", password, 5);
+        form.add(login, formCell(7, 12, 0));
         loginSide.add(form);
         card.add(loginSide);
         page.add(card, BorderLayout.CENTER);
@@ -121,10 +128,15 @@ public final class MainWindow extends JFrame {
                 setMessage("请同时填写账号和密码。", true);
                 return;
             }
+            Role selectedRole = role.getSelectedIndex() == 0 ? Role.STUDENT : Role.ORGANIZER;
             password.setText("");
             run("正在登录…", () -> {
                 try {
-                    return auth.login(username, secret);
+                    User user = auth.login(username, secret);
+                    if (user.role() != selectedRole) {
+                        throw new RuleViolation("该账号不属于所选的登录身份。");
+                    }
+                    return user;
                 } finally {
                     Arrays.fill(secret, '\0');
                 }
@@ -145,12 +157,14 @@ public final class MainWindow extends JFrame {
         return constraints;
     }
 
-    private static void addLoginField(JPanel form, String text, JTextField field, int row) {
+    private static void addLoginField(JPanel form, String text, javax.swing.JComponent field, int row) {
         var label = new JLabel(text);
         label.setForeground(Ui.INK);
         label.setLabelFor(field);
         field.getAccessibleContext().setAccessibleName(text);
-        Ui.styleField(field);
+        if (field instanceof JTextField textField) {
+            Ui.styleField(textField);
+        }
         form.add(label, formCell(row, 0, 5));
         form.add(field, formCell(row + 1, 0, 12));
     }
